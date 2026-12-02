@@ -1,21 +1,21 @@
-import express, {type Express} from 'express';
 import {connectDb} from "./lib/connectDB.js";
-import {config} from "dotenv";
+import * as http from "node:http";
+import {app} from "./app.js";
 
-config()
-const app: Express = express()
+const serverStart: () => Promise<void> = async () => {
+    try {
+        await connectDb()
+        console.log("database has been connected...")
+        const server = http.createServer(app)
+        server.listen(process.env.PORT || 3000, () => {
+            console.log("server running successfully on port 3000")
+        })
+    } catch (e) {
+        console.log("Server Connection Error:", e)
+    }
+}
 
-app.get('/', (req: express.Request, res: express.Response) => {
-    res.send('Welcome to my app');
-})
-app.get("/login", (req: express.Request, res:express.Response)=>{
-    res.send("<h1>THis is Loign page of the app</h1>")
-})
-app.listen(3000, () => {
-    connectDb().then(()=>{
-        console.log("connected to the database ")
-    }).catch((e)=>{
-        console.log(e)
-    })
-    console.log('Server running on port 3000');
+serverStart().catch((e)=>{
+    console.log(e.message)
+    process.exit(1)
 })
