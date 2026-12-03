@@ -3,6 +3,8 @@ import z from "zod";
 import { registerSchema } from "../schemas/auth.schema.js";
 import { UserModel } from "../models/auth.model.js";
 import bcrypt from "bcryptjs";
+import { generateToken } from "../lib/generateToken.js";
+import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -18,14 +20,18 @@ export const register = async (req: Request, res: Response) => {
     }
     const genSalt = await bcrypt.genSalt(10)
     const hashedPassword = await bcrypt.hash(password, genSalt);
+    const {verificationToken, hashedToken, expiresIn } = createEmailVerificationToken()
     const newUserAccount = await UserModel.create({
       email: normalizedEmail,
       password: hashedPassword,
       username,
       isEmailVerified:false,
-      twoFactorEnabled:false
+      twoFactorEnabled:false,
+      emailVerificationToken: hashedToken,
+      emailVerificationTokenExpiresIn:expiresIn
     })
-    
+    await sendEmail(newUserAccount.email, newUserAccount.username, verificationToken)
+    await generateToken(newUserAccount._id.toString(), res)
 
   } catch (error) {}
 };
