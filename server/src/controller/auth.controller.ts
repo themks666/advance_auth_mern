@@ -8,7 +8,7 @@ import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
 
 export const register = async (req: Request, res: Response) => {
   try {
-    console.log("test");
+    console.log("test 2");
     
     const result = registerSchema.safeParse(req.body);
     if (!result.success) {
