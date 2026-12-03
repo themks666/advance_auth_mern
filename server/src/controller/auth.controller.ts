@@ -8,6 +8,8 @@ import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
 
 export const register = async (req: Request, res: Response) => {
   try {
+    console.log("test");
+    
     const result = registerSchema.safeParse(req.body);
     if (!result.success) {
       return res.json({ status: 400, message: "All fields are required! " });
