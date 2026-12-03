@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
 import crypto from 'crypto';
-import { registerSchema } from "../schemas/auth.schema.js";
+import { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import { UserModel } from "../models/auth.model.js";
 import bcrypt from "bcryptjs";
 import { generateToken } from "../lib/generateToken.js";
 import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
+import z from "zod";
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -58,6 +59,10 @@ export const verifyToken = async (req: Request, res: Response) => {
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found " });
     }
+    if (user.isEmailVerified) {
+      return res.status(404).json({ success: false, message: "Email Already validated " });
+    }
+
     user.isEmailVerified = true;
     user.emailVerificationToken = undefined
     user.emailVerificationTokenExpiresIn = undefined
@@ -67,4 +72,35 @@ export const verifyToken = async (req: Request, res: Response) => {
 
   }
 
+}
+
+
+export const loginUser = async (req: Request, res: Response) => {
+  const result = loginSchema.safeParse(req.body)
+  if (!result.success) {
+    return res.json({ status: 400, message: "All fields are required! " });
+  }
+  try {
+    const { email, password } = req.body;
+    const normalizedEmail = email.toLowerCase().trim()
+    const userExist = await UserModel.findOne({ email: normalizedEmail })
+    if (!userExist) {
+      return res.status(409).json({ success: false, message: "The user doesn't exists " });
+    }
+    if (!userExist.isEmailVerified) {
+      return res.status(400).json({ success: false, message: "Please verify you email before loggin in" });
+
+    }
+    const matchedPassword = await bcrypt.compare(password, userExist.password)
+    if (!matchedPassword) {
+      return res.status(403).json({ success: false, message: "Invalid credientials" });
+    }
+    const accessToken = await generateToken(userExist._id.toString(), res)
+    const { password: _password, ...safeuser } = userExist.toObject()
+        return res.status(200).json({ success: true, message: "Logged In successfully", user:safeuser });
+
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Internal server Error" });
+
+  }
 }
