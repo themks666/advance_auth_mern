@@ -1,26 +1,50 @@
-import mongoose from "mongoose";
+import mongoose, { type InferSchemaType } from "mongoose";
 
-const userSchema = new mongoose.Schema({
-    email:{
-        type:String,
-        required:true,
-        unique: true
+const userSchema = new mongoose.Schema(
+  {
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
     },
-    password:{
-        type:String,
-        required:true,
+    password: {
+      type: String,
+      required: true,
     },
-    isEmailVerified:{
-        type:Boolean,
-        required:true,
-        defauilt:false
+    username: {
+      type: String,
+      required: true,
+      unique: true,
     },
-    username:{
-        type:String,
-        required:true,
-        unique: true
+    isEmailVerified: {
+      type: Boolean,
+      required: true,
+      defauilt: false,
     },
-}, { timestamps: true})
-
-export const UserModel: Model<typeof userSchema> = mongoose.model("User", userSchema)
-const name = 34
+    twoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    twoFactorSecret: {
+      type: String,
+      default: undefined,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    resetPasswordToken: {
+      type: String,
+      default: undefined,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      default: undefined,
+    },
+  },
+  { timestamps: true },
+);
+export type UserType = InferSchemaType<typeof userSchema>;
+export const UserModel = mongoose.model("User", userSchema);
