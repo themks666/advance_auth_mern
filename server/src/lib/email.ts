@@ -18,7 +18,7 @@ export const sendEmail = async (to: string, username: string, rawToken: string) 
   } = process.env;
   if (!host || !port || !EMAIL_FROM || !pass || !user) {
     console.log("Email env are not fullfilled");
-    return;
+    throw new Error("Email envs not found")
   }
   const transport: Transporter = nodemailer.createTransport({
     host,

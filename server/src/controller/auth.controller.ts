@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import z from "zod";
+import crypto from 'crypto';
 import { registerSchema } from "../schemas/auth.schema.js";
 import { UserModel } from "../models/auth.model.js";
 import bcrypt from "bcryptjs";
@@ -8,8 +8,6 @@ import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
 
 export const register = async (req: Request, res: Response) => {
   try {
-    console.log("test 3");
-    
     const result = registerSchema.safeParse(req.body);
     if (!result.success) {
       return res.json({ status: 400, message: "All fields are required! " });
@@ -18,22 +16,55 @@ export const register = async (req: Request, res: Response) => {
     const normalizedEmail = email.toLowerCase().trim();
     const existingUser = await UserModel.findOne({ email: normalizedEmail });
     if (existingUser) {
-      return res.status(409).json({ status: 400, message: "The user already exists " });
+      return res.status(409).json({ success: false, message: "The user already exists " });
     }
     const genSalt = await bcrypt.genSalt(10)
     const hashedPassword = await bcrypt.hash(password, genSalt);
-    const {verificationToken, hashedToken, expiresIn } = createEmailVerificationToken()
+    const { verificationToken, hashedToken, expiresIn } = createEmailVerificationToken()
     const newUserAccount = await UserModel.create({
       email: normalizedEmail,
       password: hashedPassword,
       username,
-      isEmailVerified:false,
-      twoFactorEnabled:false,
+      isEmailVerified: false,
+      twoFactorEnabled: false,
       emailVerificationToken: hashedToken,
-      emailVerificationTokenExpiresIn:expiresIn
+      emailVerificationTokenExpiresIn: expiresIn
     })
     await sendEmail(newUserAccount.email, newUserAccount.username, verificationToken)
     await generateToken(newUserAccount._id.toString(), res)
 
-  } catch (error) {}
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Internal server Error" });
+  }
 };
+
+
+export const verifyToken = async (req: Request, res: Response) => {
+  const token = String(req.query?.token || req.body?.token || "")
+  if (!token) {
+    return res.status(400).json({ success: false, message: "Token not found" });
+  }
+  try {
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex")
+    const user = await UserModel.findOne({
+      $and: [{
+        emailVerificationToken: hashedToken
+      }, {
+        emailVerificationTokenExpiresIn: {
+          $gt: new Date()
+        }
+      }]
+    })
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found " });
+    }
+    user.isEmailVerified = true;
+    user.emailVerificationToken = undefined
+    user.emailVerificationTokenExpiresIn = undefined
+    await user.save()
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Internal server Error" });
+
+  }
+
+}
