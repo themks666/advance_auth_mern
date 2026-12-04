@@ -49,6 +49,15 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: undefined,
     },
+    role:{
+      type:String,
+      enum:{
+        values: ["user", "admin"],
+        message:"{Values} is not supported"
+      
+      },
+      default:"user"
+    }
   },
   { timestamps: true },
 );
