@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     },
     emailVerificationToken:{
       type: String,
-    },
+    },      
     emailVerificationTokenExpiresIn:{
       type: Date,
     },

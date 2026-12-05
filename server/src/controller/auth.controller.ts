@@ -38,7 +38,7 @@ export const register = async (req: Request, res: Response) => {
       newUserAccount.username,
       verificationToken,
     );
-    await generateAccessToken(newUserAccount._id.toString(), res);
+    // await generateAccessToken(newUserAccount._id.toString(), res);
     res.status(200).json({ message: "User has been registered Successfully", success:true });
   } catch (error) {
     return res
