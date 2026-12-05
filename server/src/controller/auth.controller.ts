@@ -3,7 +3,10 @@ import crypto from "crypto";
 import { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import { UserModel } from "../models/auth.model.js";
 import bcrypt from "bcryptjs";
-import { generateAccessToken } from "../lib/generateToken.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+} from "../lib/generateToken.js";
 import { createEmailVerificationToken, sendEmail } from "../lib/email.js";
 
 export const register = async (req: Request, res: Response) => {
@@ -39,15 +42,18 @@ export const register = async (req: Request, res: Response) => {
       verificationToken,
     );
     // await generateAccessToken(newUserAccount._id.toString(), res);
-    res.status(200).json({ message: "User has been registered Successfully", success:true });
+    res.status(200).json({
+      message: "User has been registered Successfully",
+      success: true,
+    });
   } catch (error) {
     return res
       .status(500)
       .json({ success: false, message: "Internal server Error" });
   }
 };
- 
-export const verifyToken = async (req: Request, res: Response) => {
+
+export const verifyEmail = async (req: Request, res: Response) => {
   const token = String(req.query?.token || req.body?.token || "");
   if (!token) {
     return res.status(400).json({ success: false, message: "Token not found" });
@@ -81,8 +87,10 @@ export const verifyToken = async (req: Request, res: Response) => {
     user.emailVerificationToken = undefined;
     user.emailVerificationTokenExpiresIn = undefined;
     await user.save();
-    res.status(200).json({ message: "User has been registered Successfully", success:true });
-
+    res.status(200).json({
+      message: "User has been registered Successfully",
+      success: true,
+    });
   } catch (error) {
     return res
       .status(500)
@@ -105,12 +113,10 @@ export const loginUser = async (req: Request, res: Response) => {
         .json({ success: false, message: "The user doesn't exists " });
     }
     if (!userExist.isEmailVerified) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Please verify you email before loggin in",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "Please verify you email before loggin in",
+      });
     }
     const matchedPassword = await bcrypt.compare(password, userExist.password);
     if (!matchedPassword) {
@@ -118,15 +124,31 @@ export const loginUser = async (req: Request, res: Response) => {
         .status(403)
         .json({ success: false, message: "Invalid credientials" });
     }
-    const accessToken = await generateAccessToken(userExist._id.toString(), res);
-    const { password: _password, ...safeuser } = userExist.toObject();
-    return res
-      .status(200)
-      .json({
-        success: true,
-        message: "Logged In successfully",
-        user: safeuser,
-      });
+    const accessToken = await generateAccessToken({
+      userId: userExist._id.toString(),
+      role: userExist.role,
+    });
+    const refreshToken = await generateRefreshToken({
+      userId: userExist._id.toString(),
+    });
+    const {
+      password: _password,
+      emailVerificationToken,
+      resetPasswordToken,
+      ...safeuser
+    } = userExist.toObject();
+    res.cookie("refreshToken", refreshToken, {
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 7 * 60 * 60 * 1000,
+      sameSite: process.env.NODE_ENV === "production",
+      httpOnly: true,
+    });
+    return res.status(200).json({
+      success: true,
+      accessToken,
+      message: "Logged In successfully",
+      user: safeuser,
+    });
   } catch (error) {
     return res
       .status(500)

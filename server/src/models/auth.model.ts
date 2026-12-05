@@ -52,9 +52,8 @@ const userSchema = new mongoose.Schema(
     role:{
       type:String,
       enum:{
-        values: ["user", "admin"],
+        values: ["user", "admin", "superAdmin"],
         message:"{Values} is not supported"
-      
       },
       default:"user"
     }
