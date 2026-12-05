@@ -47,6 +47,8 @@ export const register = async (req: Request, res: Response) => {
       success: true,
     });
   } catch (error) {
+    console.log(error);
+    
     return res
       .status(500)
       .json({ success: false, message: "Internal server Error" });
@@ -88,7 +90,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
     user.emailVerificationTokenExpiresIn = undefined;
     await user.save();
     res.status(200).json({
-      message: "User has been registered Successfully",
+      message: "Email has been verified Successfully",
       success: true,
     });
   } catch (error) {

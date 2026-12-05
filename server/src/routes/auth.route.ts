@@ -4,6 +4,6 @@ const router = express.Router()
 
 router.post("/register", register)
 router.post("/login", loginUser)
-router.post("/verify", verifyEmail)
+router.get("/verify-email", verifyEmail)
 
 export {router as AuthRouter}

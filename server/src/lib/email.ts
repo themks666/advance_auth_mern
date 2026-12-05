@@ -9,6 +9,8 @@ interface VerifyEmailTemplateParams {
 }
 
 export const sendEmail = async (to: string, username: string, rawToken: string) => {
+  console.log("send Email");
+  
   const {
     SMTP_HOST: host,
     SMTP_PORT: port,
@@ -30,7 +32,7 @@ export const sendEmail = async (to: string, username: string, rawToken: string) 
     },
   });
   let baseUrl = process.env.CLIENT_BASE || "http://localhost:3000";
-  const verifyUrl = `${baseUrl}/verify-email?token=${rawToken}`;
+  const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${rawToken}`;
   await transport.sendMail({
     from: EMAIL_FROM,
     to,
