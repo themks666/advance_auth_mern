@@ -13,6 +13,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    image: {
+      type: String,
+    },
     username: {
       type: String,
       required: true,
@@ -23,10 +26,10 @@ const userSchema = new mongoose.Schema(
       required: true,
       defauilt: false,
     },
-    emailVerificationToken:{
+    emailVerificationToken: {
       type: String,
-    },      
-    emailVerificationTokenExpiresIn:{
+    },
+    emailVerificationTokenExpiresIn: {
       type: Date,
     },
     twoFactorEnabled: {
@@ -49,14 +52,27 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: undefined,
     },
-    role:{
-      type:String,
-      enum:{
-        values: ["user", "admin", "superAdmin"],
-        message:"{Values} is not supported"
+    banDetails: {
+      isBanned: {
+        type: Boolean,
+        default: false,
       },
-      default:"user"
-    }
+      bannedReason: {
+        type: String,
+        required: true,
+      },
+      bannedDate: {
+        type: Date,
+      },
+    },
+    role: {
+      type: String,
+      enum: {
+        values: ["user", "admin", "superAdmin"],
+        message: "{Values} is not supported",
+      },
+      default: "user",
+    },
   },
   { timestamps: true },
 );
