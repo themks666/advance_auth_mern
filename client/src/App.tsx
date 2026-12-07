@@ -1,7 +1,10 @@
-import React from "react";
+import Tiptap from "./components/tiptap";
 
 const App = () => {
-  return <div>App</div>;
+  return <div>
+      <Tiptap></Tiptap>
+      sdfsdfsdf
+  </div>;
 };
 
 export default App;
